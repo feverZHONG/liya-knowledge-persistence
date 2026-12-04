@@ -61,3 +61,21 @@ rows = cur.execute("select id, session_id, role, timestamp, content from message
 ### D21b · LIKE 前先收窄，否则超时伪装成「没有」（2026-09-17 实测）
 
 - ⚠️ **LIKE 前先收窄，否则超时伪装成「没有」（2026-09-17 实测）** — messages 表已长到无条件全表扫要**分钟级**（实测被 180s/60s 双超时截断）。先按 `session_id` / `chat_id` 定位到会话再 `LIKE`（秒回），或走 `bin/qqsend where "<片段>"`；**查不到要在够宽的窗口里查过才算**，超时返回的空结果不能当证据。方法详录 `references/session-history-verification.md`。**同一原则适用于任何档案（2026-09-11 生日锚点实例）**：仓库首个提交／日记起始日／资料库收录日／本机安装日，都只说明「本子从哪天开始记」，不等于「事物从哪天开始」——把「档案里能查到的最早」当成「最早的」是同一个错；下「最早／没有更早」类结论前先报覆盖窗口，并写出窗口之外的来源（旧工作区备份、别的渠道、别的机器）
+
+## 五、不定 session 时的全库快扫：按 rowid 从尾部开窗
+
+§D21b 的收窄靠 `session_id`／`chat_id`，但**问「最近这些天的对话里出现过 X 吗」时压根不知道 session_id**——`content LIKE` 无条件全表扫又是分钟级超时。
+
+正解是**按 rowid 从尾部开窗**：先拿 `MAX(rowid)`，再取最近 N 条在 Python 侧过滤关键词。rowid 是索引，一次扫三万行十几秒就回来（实测），比全表 LIKE 快一个量级：
+
+```python
+mx = con.execute("select max(rowid) from messages").fetchone()[0]
+for rowid, sid, role, content, ts in con.execute(
+        "select rowid, session_id, role, content, timestamp from messages "
+        "where rowid > ? order by rowid", (mx - 30000,)):
+    if key in (content or ""): ...          # 关键词匹配放 Python 侧
+```
+
+- **只取要用的列**（`session_id`／`role`／`content`／`timestamp`），别 `select *`
+- **判「没有」仍要报窗口**：窗口是「最近 N 条」，不是全部历史——没查到不等于不存在
+- 想再快一步：先在 `sessions`（千行级）按 `source`／`chat_type` 圈白名单，拿 session_id 集合再去过滤

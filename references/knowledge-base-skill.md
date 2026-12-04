@@ -92,3 +92,28 @@ knowledge-base-name/
 ## 导视拆 INDEX（2026-08-31 internet-memes-reference 实战）（2026-09-22 从 SKILL.md 拆出，内容一条未删，逐字搬运）
 
 知识库型 skill 的 SKILL.md 导视/索引表是最大重复块——**导视表拆到 skill 根独立 `INDEX.md`**：① 先做脚本依赖分析（脚本读写导视？拆只改路径常量）；② 建 INDEX.md（数据原样搬，脚本依赖结构保留）；③ SKILL.md 换一行指引；④ 搜全库引用同步；⑤ 实测验证。**装饰 emoji 端走（用户拍板）**：类目标题/流程步骤 emoji 是噪音一并清，有识别作用的字段 emoji 可留。
+
+## 载体能力与边界（源码实测 · skill 机制）
+
+> 被问「skill 能不能当资料库载体」时照这节答。数字取自某库最大的一座（11MB / 2442 文件 / 2294 个 md）实测。
+
+**能扛的：**
+
+- **读取无障碍**——`skill_view(name, file_path)` 可读任意深度与中文目录名（实测读通 `references/.../性格类/浅层性格/傲娇.md`）；大文件走 CLI 直读（220KB 的 INDEX 没问题）。references 按需加载、SKILL.md 常驻只 9KB 级，不进上下文。
+- **没有体量上限**——2400+ 文件在跑，官方校验对体量只警告不拦。
+- **可版本化、可发布**——随仓库走 git；`hermes skills publish` / `snapshot` 通道都在。
+
+**边界（都在机制里，别踩）：**
+
+1. **linked_files 只列四种目录，且 references 只列顶层** —— 规格是 `references/*.md`（**非递归**）／`templates/**`（递归）／`assets/**`（递归、只列文件）／`scripts/*.py|sh|js|ts|rb`（非递归）。**深层数据文件根本不在返回的 linked_files 里** → **发现性 100% 押在 SKILL.md 那张路由表上**：表漂了整库变黑箱，表也必须随文件增删同步。
+2. **数据别放 `assets/`** —— 它是**递归全列**，几千个数据文件会每次 `skill_view` 都被列出来。放 `references/` 的**子目录**才安全（非递归＝不列）。
+3. **路径写错的代价是吞上下文** —— `file_path` 不存在时返回体带**全量** `available_files` 列举（实测 2294 条＝143KB 一次进上下文）。读深层文件前先 `ls` 或照 SKILL.md 表核准路径，**别盲试**。
+4. **官方 linter 把这类库判成「囤积」，那是形状提示不是错误** —— `references/` 递归 md 超 **60** 个即报 `references-sprawl`（口径：per-session log，不是 topical depth）。**只警告不拦**：资料库型 skill 天生超线，**别为了消警告去合并数据文件**，真要降是按类目分库或把数据挪出 `references/`。跑法（传 **SKILL.md 路径**，传目录会 `IsADirectoryError`）：
+
+   ```bash
+   python3 -c "import sys; from pathlib import Path; sys.path.insert(0,'/opt/hermes'); from tools.skill_linter import lint_skill; [print(f.severity, f.rule, f.message[:200]) for f in lint_skill(Path('skills/<名>/SKILL.md'))]"
+   ```
+
+   另两条同源误报：正文里写 `references/xxx-N-模板.md` 这类**占位符**会被当断链（`dangling-reference`）——判读先看那路径是不是真文件；`description-length` 则是索引截断提示（见下条）。
+5. **description 的长度看索引、不看 frontmatter** —— frontmatter 存得下 1024 字符，**系统提示的索引 60 字符就截断**，写长了丢的是路由信号。
+6. **CLI 与 skill 目录的耦合点要记账** —— 脚本放 skill 内 `scripts/`、`bin/` 软链指进去＝自包含可搬；`bin/` 下**独立文件里硬编码 `<repo>/skills/<名>/`** 的 CLI 不跟着走，skill 一迁就断（软链也得重建）。要「可迁移／可发布」，这处必须同步改。
