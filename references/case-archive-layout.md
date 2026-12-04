@@ -37,5 +37,5 @@ records/<YYYY-MM-DD-案件名>/
 - 判词档：编号连续、有目录、有附件清单（带相对路径）、文末有**时间轴 ＋ 盯点**
 - 临时物：只清本案的中间产物（抓取缓存、原始页面）；**别的案子的文件一律不碰**
 - 图片按仓库策略常被 gitignore ⇒ 不入 git，在索引里注明「仅本地」＋取证清单留 sha256
-- **外来二进制样本（对方分发渠道取回的客户端 APK／录像／说明件）不进档案目录**：本体移 `workspace/quarantine/<YYYYMMDD>-<案>-样本/`（自带 README：清单＋哈希＋处置口径），根 `.gitignore` 加 `workspace/quarantine/`，**档案里只留哈希 ＋ 结论 ＋ 指针**；`git status` 里这类文件默认不受任何 ignore 保护（会以 `??` 裸奔），不处理就会被下一次 `git add` 拖进仓库。检查配方见 `source-code-investigation` 的 `source-code-investigation/references/apk-reversing.md` §外来样本
+- **外来二进制样本（对方分发渠道取回的客户端 APK／录像／说明件）不进档案目录**：本体移 `quarantine/<YYYYMMDD>-<案>-样本/`（自带 README：清单＋哈希＋处置口径），根 `.gitignore` 加 `quarantine/`，**档案里只留哈希 ＋ 结论 ＋ 指针**；`git status` 里这类文件默认不受任何 ignore 保护（会以 `??` 裸奔），不处理就会被下一次 `git add` 拖进仓库。检查配方见 `source-code-investigation` 的 `source-code-investigation/references/apk-reversing.md` §外来样本
 - 被第三方（同伴 AI/外部评审）报告带出的错判，反过来修自己档案时**留 ⚠️ 修正注**，不静默改（见 `record-integrity.md`）

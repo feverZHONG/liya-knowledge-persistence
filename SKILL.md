@@ -63,7 +63,7 @@ description: 信息持久化规范——区分 memory/文件/skill 三层存储�
 | 长案卷分层（一案一档：判词/过程账/证件/取证/第三方核查） | `references/case-archive-layout.md` |
 | 目录纳入 git 前扫敏感信息 | 见下「敏感信息」节（凭据只走 .enc 不入库） |
 | 知识库型 Skill（含**载体能力与边界实测**：linked_files 规格／别放 assets／60 阈值／CLI 耦合） | `references/knowledge-base-skill.md`（SKILL.md 导视 + 数据分类目录 + 防膨胀内建） |
-| 旧时代/RAG遗留文件识别与处置（2026-09-05 双生实战） | `references/legacy-file-recognition.md`（胎记识别 + 母本不扔 + 原料成品并存） |
+| 旧时代/RAG遗留文件识别与处置（2026-09-05 实战） | `references/legacy-file-recognition.md`（胎记识别 + 母本不扔 + 原料成品并存） |
 | 导视表拆独立 INDEX.md（2026-08-31 实战） | 见下「导视拆 INDEX」节 |
 | 踩坑全录（20 条，用到才读） | `references/pitfalls.md` |
 | 核实一段聊天记录是否真实存在／何时发生 | `references/session-history-verification.md`（state.db 直查 + 覆盖窗口 + FTS 空结果误读） |
